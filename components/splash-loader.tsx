@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
-const MINIMUM_DISPLAY_MS = 3000;
+const MINIMUM_DISPLAY_MS = 2000;
 const EXIT_DURATION_MS = 350;
 
 export default function SplashLoader() {
@@ -57,7 +57,7 @@ export default function SplashLoader() {
           alt="Huswell Trading"
           width={1536}
           height={712}
-          className="h-auto w-56 sm:w-72 lg:w-[30rem] 2xl:w-[34rem]"
+          className="splash-logo-reveal h-auto w-56 sm:w-72 lg:w-[30rem] 2xl:w-[34rem]"
           priority
         />
         <div className="mt-7 h-px w-12 overflow-hidden bg-line">
