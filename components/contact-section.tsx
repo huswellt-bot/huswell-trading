@@ -3,13 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CONTACT } from "@/lib/site-data";
 
-const SHEET_NAME = "Lead Tracker";
-const LEAD_FIELD_HEADERS = {
-  clientName: "Clients Name",
-  companyName: "Company Name",
-  email: "Email",
-  viber: "Viber",
-};
+const FORMSPREE_ENDPOINT = "https://formspree.io/f/mqpzpyag";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -52,38 +46,28 @@ export default function ContactSection() {
     setStatus("sending");
     setErrorMessage("");
     const data = new FormData(form);
-    const payload = {
-      leadId: crypto.randomUUID(),
-      sheetTab: SHEET_NAME,
-      fields: {
-        [LEAD_FIELD_HEADERS.clientName]: String(data.get("clientName") ?? ""),
-        [LEAD_FIELD_HEADERS.companyName]: String(data.get("companyName") ?? ""),
-        [LEAD_FIELD_HEADERS.email]: String(data.get("email") ?? ""),
-        [LEAD_FIELD_HEADERS.viber]: String(data.get("viber") ?? ""),
-      },
-      fieldTypes: {
-        [LEAD_FIELD_HEADERS.viber]: "phone",
-      },
-    };
+    data.set("_subject", "Huswell Trading website — quotation request");
+    data.set("_replyto", String(data.get("email") ?? ""));
 
     try {
-      const response = await fetch(`/api/leads?request=${encodeURIComponent(payload.leadId)}`, {
+      const response = await fetch(FORMSPREE_ENDPOINT, {
         method: "POST",
-        body: JSON.stringify(payload),
-        cache: "no-store",
+        body: data,
         headers: {
-          "Content-Type": "application/json",
           Accept: "application/json",
         },
       });
-      const isJson = response.headers.get("content-type")?.includes("application/json");
-      const result = (isJson ? await response.json().catch(() => null) : null) as {
+      const result = (await response.json().catch(() => null)) as {
         error?: string;
         ok?: boolean;
+        errors?: Array<{ message?: string }>;
       } | null;
+      const formspreeError =
+        result?.error ||
+        result?.errors?.map((error) => error.message).filter(Boolean).join(", ");
 
-      if (!response.ok || !result?.ok) {
-        throw new Error(result?.error || "The quotation service returned an unexpected response.");
+      if (!response.ok || result?.ok === false) {
+        throw new Error(formspreeError || "Unable to send your request.");
       }
 
       setStatus("sent");
