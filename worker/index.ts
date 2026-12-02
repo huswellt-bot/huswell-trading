@@ -37,11 +37,14 @@ async function handleLead(request: Request): Promise<Response> {
         Accept: "application/json",
       },
     });
-    const isJson = scriptResponse.headers.get("content-type")?.includes("application/json");
-    const result = (isJson ? await scriptResponse.json().catch(() => null) : null) as {
-      error?: string;
-      ok?: boolean;
-    } | null;
+    const responseText = await scriptResponse.text();
+    let result: { error?: string; ok?: boolean } | null = null;
+
+    try {
+      result = JSON.parse(responseText) as { error?: string; ok?: boolean };
+    } catch {
+      // Some Apps Script deployments return JSON with a text/plain content type.
+    }
 
     if (!scriptResponse.ok || !result?.ok) {
       return Response.json(
